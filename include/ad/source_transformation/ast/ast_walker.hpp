@@ -14,21 +14,18 @@ using std::meta::info;
 namespace m = ad::meta;
 
 struct AstWalkerRoot {
-  constexpr virtual void walk(Expression*& expr) = 0;
-  constexpr virtual void walk(Statement*& stmt) = 0;
-  constexpr void handle(ASTItem* item) = delete;
+  constexpr virtual void walk(Expression *&expr) = 0;
+  constexpr virtual void walk(Statement *&stmt) = 0;
+  constexpr void handle(ASTItem *item) = delete;
 };
 
-template <typename Base, typename T>
-struct NodeHooks : Base {
+template <typename Base, typename T> struct NodeHooks : Base {
   using Base::handle;
   using Base::walk;
 
-  constexpr virtual void handle(T* node) {
-    (void)node;
-  }
+  constexpr virtual void handle(T *node) { (void)node; }
 
-  constexpr virtual void walk(T* node) {
+  constexpr virtual void walk(T *node) {
     handle(node);
     node->walk(this);
   }
@@ -37,40 +34,46 @@ struct NodeHooks : Base {
 consteval info composeNodeHooks() {
   info base = ^^AstWalkerRoot;
   for (info e : enumerators_of(^^ExpressionKind)) {
-    info node = dealias(substitute(^^ExpressionKindToClass_t, {constant_of(e)}));
-    base = substitute(^^NodeHooks, {base, node});
+    info node =
+        dealias(substitute(^^ExpressionKindToClass_t, {
+                                                          constant_of(e)}));
+    base = substitute(^^NodeHooks, {
+                                       base, node});
   }
   for (info e : enumerators_of(^^StatementKind)) {
-    info node = dealias(substitute(^^StatementKindToClass_t, {constant_of(e)}));
-    base = substitute(^^NodeHooks, {base, node});
+    info node =
+        dealias(substitute(^^StatementKindToClass_t, {
+                                                         constant_of(e)}));
+    base = substitute(^^NodeHooks, {
+                                       base, node});
   }
   return base;
 }
-
 
 // clang-format 21 splits the splice tokens of a base class into `[ :` and
 // `: ]`, which no longer compiles.
 // clang-format off
 struct AstWalker : [:composeNodeHooks():] {
-// clang-format on
+  // clang-format on
 
   using Hooks = [:composeNodeHooks():];
   using Hooks::handle;
   using Hooks::walk;
 
-  using StmtVector = std::vector<Statement*>;
+  using StmtVector = std::vector<Statement *>;
   using StmtIter = typename StmtVector::iterator;
 
   struct StmtStackEntry {
-    StmtVector* vec;
-    StmtIter* iter;
+    StmtVector *vec;
+    StmtIter *iter;
     bool advance;
   };
 
   std::vector<StmtStackEntry> stmtInsertStack = {};
 
-  constexpr virtual void walk(Expression*& expr) {
-    constexpr static auto enumerators = std::define_static_array(enumerators_of(^^ExpressionKind));
+  constexpr virtual void walk(Expression * &expr) {
+    constexpr static auto enumerators =
+        std::define_static_array(enumerators_of(^^ExpressionKind));
     template for (constexpr auto enumerator : enumerators) {
       if (expr->is([:enumerator:])) {
         walk(ExpressionKindToClass_t<([:enumerator:])>::cast(expr));
@@ -80,8 +83,9 @@ struct AstWalker : [:composeNodeHooks():] {
     throw "Unknown expression";
   }
 
-  constexpr virtual void walk(Statement*& stmt) {
-    constexpr static auto enumerators = std::define_static_array(enumerators_of(^^StatementKind));
+  constexpr virtual void walk(Statement * &stmt) {
+    constexpr static auto enumerators =
+        std::define_static_array(enumerators_of(^^StatementKind));
     template for (constexpr auto enumerator : enumerators) {
       if (stmt->is([:enumerator:])) {
         walk(StatementKindToClass_t<([:enumerator:])>::cast(stmt));
@@ -91,12 +95,12 @@ struct AstWalker : [:composeNodeHooks():] {
     throw "Unknown statement";
   }
 
-  constexpr virtual void walk(std::vector<Statement*>* stmts) {
+  constexpr virtual void walk(std::vector<Statement *> * stmts) {
     StmtIter iter = stmts->begin();
 
     pushInsertStack(stmts, &iter);
-    while(iter != stmts->end()) {
-      Statement* stmt = *iter;
+    while (iter != stmts->end()) {
+      Statement *stmt = *iter;
 
       walk(stmt);
 
@@ -108,7 +112,7 @@ struct AstWalker : [:composeNodeHooks():] {
     popInsertStack();
   }
 
-  constexpr void pushInsertStack(StmtVector* vec, StmtIter* iter) {
+  constexpr void pushInsertStack(StmtVector * vec, StmtIter * iter) {
     stmtInsertStack.push_back({vec, iter, true});
   }
 
@@ -124,20 +128,21 @@ struct AstWalker : [:composeNodeHooks():] {
       throw "No statement body for insertion.";
     }
 
-    StmtStackEntry& b = stmtInsertStack.back();
+    StmtStackEntry &b = stmtInsertStack.back();
 
     StmtIter new_iter = b.vec->erase(*b.iter);
 
     *b.iter = new_iter;
-    b.advance = false; // Do not advance, since we already point to the next element.
+    b.advance =
+        false; // Do not advance, since we already point to the next element.
   }
 
-  constexpr void insertStatement(Statement* stmt) {
+  constexpr void insertStatement(Statement * stmt) {
     if (stmtInsertStack.empty()) {
       throw "No statement body for insertion.";
     }
 
-    StmtStackEntry& b = stmtInsertStack.back();
+    StmtStackEntry &b = stmtInsertStack.back();
 
     StmtIter new_iter = b.vec->insert(*b.iter, stmt);
 
@@ -147,4 +152,4 @@ struct AstWalker : [:composeNodeHooks():] {
   }
 };
 
-}
+} // namespace ad

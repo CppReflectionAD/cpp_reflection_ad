@@ -6,16 +6,14 @@
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
-  #pragma GCC diagnostic ignored "-Wc23-extensions"
+#pragma GCC diagnostic ignored "-Wc23-extensions"
 #endif
-char const results[] =
-{
+char const results[] = {
 #embed "../results/source_transformation_rws.hpp"
-  ,'\0'
-};
+    , '\0'};
 #pragma GCC diagnostic pop
 
-int main(int nargs, char** args) {
+int main(int nargs, char **args) {
 
   std::string filename = "derivatives.hpp";
 

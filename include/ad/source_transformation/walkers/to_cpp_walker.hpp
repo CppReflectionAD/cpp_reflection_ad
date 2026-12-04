@@ -1,7 +1,7 @@
 #pragma once
 
-#include <sstream>
 #include <ranges>
+#include <sstream>
 
 #include "../ast/ast_walker.hpp"
 #include "../generation_context.hpp"
@@ -14,10 +14,10 @@ namespace su = ad::string_util;
 struct ExpressionToCppWalker : public AstWalker {
   std::string code = {};
 
-  using AstWalker::walk;
   using AstWalker::handle;
+  using AstWalker::walk;
 
-  constexpr void walk(OperatorExpression* expr) override {
+  constexpr void walk(OperatorExpression *expr) override {
     std::vector<std::string> operands = handleOperators(expr->operands);
 
     OperatorInfo op = getOperatorInfo(expr->op);
@@ -31,20 +31,18 @@ struct ExpressionToCppWalker : public AstWalker {
     }
   }
 
-  constexpr void walk(IdExpression* expr) override {
-    code += expr->id;
-  }
+  constexpr void walk(IdExpression *expr) override { code += expr->id; }
 
-  constexpr void walk(LiteralExpression* expr) override {
+  constexpr void walk(LiteralExpression *expr) override {
     code += expr->literal;
   }
 
-  constexpr void walk(FunctionCallExpression* expr) override {
+  constexpr void walk(FunctionCallExpression *expr) override {
     std::vector<std::string> operands = handleOperators(expr->operands);
 
     code += su::joinE(expr->func_name, "(");
     bool first = true;
-    for (std::string const& op : operands) {
+    for (std::string const &op : operands) {
       if (!first) {
         code += ", ";
       }
@@ -56,7 +54,8 @@ struct ExpressionToCppWalker : public AstWalker {
   }
 
 private:
-  constexpr std::vector<std::string> handleOperators(std::vector<Expression*>& ops) {
+  constexpr std::vector<std::string>
+  handleOperators(std::vector<Expression *> &ops) {
     std::vector<std::string> operands(ops.size());
 
     for (size_t i = 0; i < operands.size(); i += 1) {
@@ -72,41 +71,41 @@ private:
 struct ToCppWalker : public AstWalker {
 
   std::string code = {};
-  GenerationContext* ctx;
+  GenerationContext *ctx;
 
-  constexpr ToCppWalker(GenerationContext* ctx) : ctx(ctx) {}
+  constexpr ToCppWalker(GenerationContext *ctx) : ctx(ctx) {}
 
   using AstWalker::walk;
 
-  constexpr void walk(CommentStatement* stmt) override {
+  constexpr void walk(CommentStatement *stmt) override {
     code += ctx->format(stmt->comment);
   }
 
-  constexpr void walk(DeclarationStatement* stmt) override {
+  constexpr void walk(DeclarationStatement *stmt) override {
     ExpressionToCppWalker init_str = {};
     init_str.walk(stmt->initializer);
 
-    code += ctx->format(su::joinE(stmt->type_name, " ", stmt->var_name, " = ", init_str.code, ";\n"));
+    code += ctx->format(su::joinE(stmt->type_name, " ", stmt->var_name, " = ",
+                                  init_str.code, ";\n"));
   }
 
-  constexpr void walk(EmptyLineStatement* stmt) override {
+  constexpr void walk(EmptyLineStatement *stmt) override {
     (void)stmt;
     code += "\n";
   }
 
-  constexpr void walk(ExpressionStatement* stmt) override {
+  constexpr void walk(ExpressionStatement *stmt) override {
     ExpressionToCppWalker expr_str = {};
     expr_str.walk(stmt->expression);
 
     code += ctx->format(su::joinE(expr_str.code, ";\n"));
   }
 
-  constexpr void walk(ReturnStatement* stmt) override {
+  constexpr void walk(ReturnStatement *stmt) override {
     ExpressionToCppWalker expr_str = {};
     expr_str.walk(stmt->return_expression);
 
     code += ctx->format(su::joinE("return ", expr_str.code, ";\n"));
   }
 };
-}
-
+} // namespace ad

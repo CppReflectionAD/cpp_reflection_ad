@@ -1,13 +1,9 @@
 #pragma once
 
-double func_call(double a) {
-  return a * a;
-}
+double func_call(double a) { return a * a; }
 
 namespace test_functions {
-double func_01(double a) {
-  return a * a;
-}
+double func_01(double a) { return a * a; }
 
 double func_02(double a) {
   double b = a * a;
@@ -19,9 +15,7 @@ double func_03(double a) {
   return a * a;
 }
 
-double func_04(double a) {
-  return func_call(a) * a;
-}
+double func_04(double a) { return func_call(a) * a; }
 
 double func_05(double a) {
   double b = func_call(a);
@@ -34,4 +28,4 @@ double func_06(double a) {
   return b * a;
 }
 
-}
+} // namespace test_functions
