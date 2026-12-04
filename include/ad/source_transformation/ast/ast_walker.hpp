@@ -13,9 +13,46 @@ namespace ad {
 using std::meta::info;
 namespace m = ad::meta;
 
+struct AstWalkerRoot {
+  constexpr virtual void walk(Expression*& expr) = 0;
+  constexpr virtual void walk(Statement*& stmt) = 0;
+  constexpr void handle(ASTItem* item) = delete;
+};
+
+template <typename Base, typename T>
+struct NodeHooks : Base {
+  using Base::handle;
+  using Base::walk;
+
+  constexpr virtual void handle(T* node) {
+    (void)node;
+  }
+
+  constexpr virtual void walk(T* node) {
+    handle(node);
+    node->walk(this);
+  }
+};
+
+consteval info composeNodeHooks() {
+  info base = ^^AstWalkerRoot;
+  for (info e : enumerators_of(^^ExpressionKind)) {
+    info node = dealias(substitute(^^ExpressionKindToClass_t, {constant_of(e)}));
+    base = substitute(^^NodeHooks, {base, node});
+  }
+  for (info e : enumerators_of(^^StatementKind)) {
+    info node = dealias(substitute(^^StatementKindToClass_t, {constant_of(e)}));
+    base = substitute(^^NodeHooks, {base, node});
+  }
+  return base;
+}
 
 
-struct AstWalker {
+struct AstWalker : [:composeNodeHooks():]{
+
+  using Hooks = [:composeNodeHooks():];
+  using Hooks::handle;
+  using Hooks::walk;
 
   using StmtVector = std::vector<Statement*>;
   using StmtIter = typename StmtVector::iterator;
@@ -27,28 +64,6 @@ struct AstWalker {
   };
 
   std::vector<StmtStackEntry> stmtInsertStack = {};
-
-#define DECL_HANDLE(type, name) \
-  constexpr virtual void handle(type* name) { \
-    (void)name; \
-  } \
-  constexpr virtual void walk(type* name) { \
-    handle(name); \
-    name->walk(this); \
-  }
-
-  DECL_HANDLE(IdExpression, expr)
-  DECL_HANDLE(FunctionCallExpression, expr)
-  DECL_HANDLE(OperatorExpression, expr)
-  DECL_HANDLE(LiteralExpression, expr)
-
-  DECL_HANDLE(CommentStatement, stmt)
-  DECL_HANDLE(DeclarationStatement, stmt)
-  DECL_HANDLE(EmptyLineStatement, stmt)
-  DECL_HANDLE(ExpressionStatement, stmt)
-  DECL_HANDLE(ReturnStatement, stmt)
-
-#undef DECL_HANDLE
 
   constexpr virtual void walk(Expression*& expr) {
     constexpr static auto enumerators = std::define_static_array(enumerators_of(^^ExpressionKind));
