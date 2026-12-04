@@ -180,7 +180,11 @@ template <> struct StatementKindToClass<StatementKind::Return> { using type = Re
 
 constexpr void releaseStatement(Statement*& stmt) {
 #pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdelete-non-abstract-non-virtual-dtor"
+#if defined(__clang__)
+  #pragma GCC diagnostic ignored "-Wdelete-non-abstract-non-virtual-dtor"
+#elif defined(__GNUC__)
+  #pragma GCC diagnostic ignored "-Wdelete-non-virtual-dtor"
+#endif
 
   constexpr static auto enumerators = std::define_static_array(enumerators_of(^^StatementKind));
   template for (constexpr auto enumerator : enumerators) {

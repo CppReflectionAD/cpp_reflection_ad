@@ -5,8 +5,11 @@
 namespace ad {
 consteval void throwKind(std::meta::info i) {
   using namespace ad::meta;
+  if (false) {}
   //if(is_abstract_type(i)) { throw "abstract_type"; }
-  /*else*/ if(is_access_specified(i)) { throw "access_specified"; }
+#if defined(__clang__)
+  else if(is_access_specified(i)) { throw "access_specified"; }
+#endif
   //  else if(is_aggregate_type(i)) { throw "aggregate_type"; }
   else if(is_alias_template(i)) { throw "alias_template"; }
   //  else if(is_arithmetic_type(i)) { throw "arithmetic_type"; }
@@ -49,7 +52,9 @@ consteval void throwKind(std::meta::info i) {
   //  else if(is_enum_type(i)) { throw "enum_type"; }
   //  else if(is_enumerable_type(i)) { throw "enumerable_type"; }
   else if(is_enumerator(i)) { throw "enumerator"; }
+#if defined(__clang__)
   else if(is_enumerator_spec(i)) { throw "enumerator_spec"; }
+#endif
   else if(is_explicit(i)) { throw "explicit"; }
   else if(is_explicit_object_parameter(i)) { throw "explicit_object_parameter"; }
   else if(is_expression_statement(i)) { throw "expression_statement"; }

@@ -212,7 +212,11 @@ constexpr std::vector<Expression*> cloneExpressionVec(std::vector<Expression*> c
 
 constexpr void freeExpression(Expression*& expr) {
 #pragma GCC diagnostic push
+#if defined(__clang__)
 #pragma GCC diagnostic ignored "-Wdelete-non-abstract-non-virtual-dtor"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wdelete-non-virtual-dtor"
+#endif
 
   constexpr static auto enumerators = std::define_static_array(enumerators_of(^^ExpressionKind));
   template for (constexpr auto enumerator : enumerators) {
@@ -231,12 +235,12 @@ constexpr void freeExpression(Expression*& expr) {
 struct Wrap {
   Expression* wrap;
 
-  constexpr Wrap operator=(this Wrap&& self, Wrap&& o) noexcept {
-    return {new OperatorExpression(m::operators::op_equals, {self.wrap, o.wrap})};
+  constexpr Wrap operator=(Wrap&& o) && noexcept {
+    return {new OperatorExpression(m::operators::op_equals, {wrap, o.wrap})};
   }
 
-  constexpr Wrap operator+=(this Wrap&& self, Wrap&& o) noexcept {
-    return {new OperatorExpression(m::operators::op_plus_equals, {self.wrap, o.wrap})};
+  constexpr Wrap operator+=(Wrap&& o) && noexcept {
+    return {new OperatorExpression(m::operators::op_plus_equals, {wrap, o.wrap})};
   }
 };
 

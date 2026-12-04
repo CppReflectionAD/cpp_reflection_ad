@@ -4,14 +4,16 @@
 
 #include <ad/source_transformation/source_transformation.hpp>
 
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wc23-extensions"
+#pragma GCC diagnostic push
+#if defined(__clang__)
+  #pragma GCC diagnostic ignored "-Wc23-extensions"
+#endif
 char const results[] =
 {
 #embed "../results/source_transformation_rws.hpp"
   ,'\0'
 };
-#pragma clang diagnostic pop
+#pragma GCC diagnostic pop
 
 int main(int nargs, char** args) {
 
