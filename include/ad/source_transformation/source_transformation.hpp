@@ -17,10 +17,9 @@ consteval bool hasIgnore(info o) {
 }
 #endif
 
-
-template<info o>
-consteval auto handleNamespacePrimal() {
-  static constexpr auto members = std::define_static_array(ad::m::members_of( o, ad::m::access_context::unchecked() ));
+template <info o> consteval auto handleNamespacePrimal() {
+  static constexpr auto members = std::define_static_array(
+      ad::m::members_of(o, ad::m::access_context::unchecked()));
 
   std::string r = {};
   template for (constexpr auto member : members) {
@@ -33,22 +32,22 @@ consteval auto handleNamespacePrimal() {
   return std::define_static_string(r);
 }
 
-consteval std::string addRequiredFunctionsForward(GenerationContext& ctx) {
+consteval std::string addRequiredFunctionsForward(GenerationContext &ctx) {
 
   std::string r = {};
 
   std::vector<info> functions = ctx.getRequiredFunctions();
   for (info func : functions) {
-    r +=  ad::FunctionAnalysis::generateForward(func, ctx);
+    r += ad::FunctionAnalysis::generateForward(func, ctx);
     r += "\n";
   }
 
   return r;
 }
 
-template<info o>
-consteval auto handleNamespaceForward() {
-  static constexpr auto members = std::define_static_array(ad::m::members_of( o, ad::m::access_context::unchecked() ));
+template <info o> consteval auto handleNamespaceForward() {
+  static constexpr auto members = std::define_static_array(
+      ad::m::members_of(o, ad::m::access_context::unchecked()));
   GenerationContext ctx = {};
 
   std::string r = {};
@@ -67,27 +66,29 @@ consteval auto handleNamespaceForward() {
   return std::define_static_string(r);
 }
 
-consteval std::string addRequiredFunctionsReverse(GenerationContext& ctx) {
+consteval std::string addRequiredFunctionsReverse(GenerationContext &ctx) {
   std::string r = {};
 
   std::vector<info> functions = ctx.getRequiredFunctions();
   for (info func : functions) {
-    r += ad::FunctionAnalysis::generateReverseJoined(func, ctx); // TODO: Handle split functions
+    r += ad::FunctionAnalysis::generateReverseJoined(
+        func, ctx); // TODO: Handle split functions
     r += "\n";
   }
 
   return r;
 }
 
-template<info o>
-consteval auto handleNamespaceReverse() {
-  static constexpr auto members = std::define_static_array(ad::m::members_of( o, ad::m::access_context::unchecked() ));
+template <info o> consteval auto handleNamespaceReverse() {
+  static constexpr auto members = std::define_static_array(
+      ad::m::members_of(o, ad::m::access_context::unchecked()));
   GenerationContext ctx = {};
 
   std::string r = {};
   template for (constexpr auto member : members) {
     if (is_function(member)) { // TODO: Add ignore when attributes are available
-      std::string func = ad::FunctionAnalysis::generateReverseJoined(member, ctx);
+      std::string func =
+          ad::FunctionAnalysis::generateReverseJoined(member, ctx);
 
       // Add required functions bevor the function is added.
       r += addRequiredFunctionsReverse(ctx);
@@ -99,5 +100,4 @@ consteval auto handleNamespaceReverse() {
   return std::define_static_string(r);
 }
 
-}
-
+} // namespace ad

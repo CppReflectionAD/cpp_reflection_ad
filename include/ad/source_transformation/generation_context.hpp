@@ -51,23 +51,20 @@ struct GenerationContext {
 
   consteval std::string flushReverseStatements() {
     std::string r = {};
-    for (std::string const& cur : reverse_statements |  std::views::reverse) {
+    for (std::string const &cur : reverse_statements | std::views::reverse) {
       r += cur;
     }
     reverse_statements.clear();
     return r;
   }
 
-  consteval void addIndent() {
-    indent += "  ";
-  }
+  consteval void addIndent() { indent += "  "; }
 
-  consteval void removeIndent() {
-    indent = indent.substr(2);
-  }
+  consteval void removeIndent() { indent = indent.substr(2); }
 
   consteval void addRequiredFunction(std::meta::info func) {
-    auto pos = std::find(handled_functions.begin(), handled_functions.end(), func);
+    auto pos =
+        std::find(handled_functions.begin(), handled_functions.end(), func);
 
     if (pos == handled_functions.end()) {
       handled_functions.push_back(func);
@@ -75,13 +72,13 @@ struct GenerationContext {
     }
   }
 
-  consteval std::vector<std::meta::info>  getRequiredFunctions() {
+  consteval std::vector<std::meta::info> getRequiredFunctions() {
     std::vector<std::meta::info> r = {};
     std::swap(r, required_functions);
     return r;
   }
 
-  consteval void pushFunctionTemporary(std::string const& name) {
+  consteval void pushFunctionTemporary(std::string const &name) {
     function_temporary_stack.push_back(name);
   }
 
@@ -92,9 +89,10 @@ struct GenerationContext {
   }
 
 private:
-  constexpr std::string int_to_string(int num)  {
+  constexpr std::string int_to_string(int num) {
     std::array<char, 12> buf{};
-    auto [ptr, ec] = std::to_chars(buf.data(), buf.data() + buf.size() - 1, num);
+    auto [ptr, ec] =
+        std::to_chars(buf.data(), buf.data() + buf.size() - 1, num);
 
     if (ec != std::errc{}) {
       throw "conversion failed";
@@ -109,4 +107,4 @@ private:
   }
 };
 
-}
+} // namespace ad

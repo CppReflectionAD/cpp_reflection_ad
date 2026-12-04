@@ -10,8 +10,9 @@ namespace m = ad::meta;
 namespace su = ad::string_util;
 
 struct GetFunctionCalls {
-  // TODO: Hack to get function calls since meta::info objects can not be used in constexpr context.
-  static consteval void run(info o, GenerationContext& ctx) {
+  // TODO: Hack to get function calls since meta::info objects can not be used
+  // in constexpr context.
+  static consteval void run(info o, GenerationContext &ctx) {
     info obj = ad::detail::stripCasts(o); // TODO: Handle casts.
 
     if (m::is_operator_expression(obj)) {
@@ -47,4 +48,4 @@ struct GetFunctionCalls {
   }
 };
 
-}
+} // namespace ad

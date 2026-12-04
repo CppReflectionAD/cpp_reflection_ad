@@ -6,12 +6,7 @@ namespace ad {
 using std::meta::info;
 namespace m = ad::meta;
 
-enum class OperatorKind {
-  Add,
-  AddAssign,
-  Assign,
-  Mul
-};
+enum class OperatorKind { Add, AddAssign, Assign, Mul };
 
 struct OperatorInfo {
   OperatorKind kind;
@@ -31,4 +26,4 @@ constexpr OperatorInfo getOperatorInfo(m::operators op) {
     throw "Unknown operator";
   }
 }
-}
+} // namespace ad
