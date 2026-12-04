@@ -72,6 +72,14 @@ set_source_files_properties(known_gap/gcc/ubsan_reflection_repro.cpp
 set_source_files_properties(common/sanitize_nonnull_static_string.cpp
     PROPERTIES COMPILE_OPTIONS -fsanitize=nonnull-attribute,returns-nonnull-attribute)
 
+if(_is_clang)
+  set_source_files_properties(common/ad_st_rws.cpp
+    PROPERTIES COMPILE_OPTIONS -fconstexpr-steps=16000000)
+else()
+  set_source_files_properties(common/ad_st_rws.cpp
+    PROPERTIES COMPILE_OPTIONS -fconstexpr-ops-limit=96000000)
+endif()
+
 foreach(_src IN LISTS _common)
     get_filename_component(_name "${_src}" NAME_WE)
     add_reflect_test(${_name} "${_src}")
