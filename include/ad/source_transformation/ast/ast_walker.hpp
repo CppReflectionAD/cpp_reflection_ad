@@ -48,7 +48,11 @@ consteval info composeNodeHooks() {
 }
 
 
-struct AstWalker : [:composeNodeHooks():]{
+// clang-format 21 splits the splice tokens of a base class into `[ :` and
+// `: ]`, which no longer compiles.
+// clang-format off
+struct AstWalker : [:composeNodeHooks():] {
+// clang-format on
 
   using Hooks = [:composeNodeHooks():];
   using Hooks::handle;
