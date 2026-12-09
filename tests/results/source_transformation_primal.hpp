@@ -27,3 +27,11 @@ double func_06(double a) {
   return b * a;
 }
 
+double func_07(double a) {
+  double b = 0.0;
+  {
+    b = a * a;
+  }
+  return b;
+}
+

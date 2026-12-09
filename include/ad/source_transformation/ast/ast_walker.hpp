@@ -16,6 +16,7 @@ namespace m = ad::meta;
 struct AstWalkerRoot {
   constexpr virtual void walk(Expression *&expr) = 0;
   constexpr virtual void walk(Statement *&stmt) = 0;
+  constexpr virtual void walk(std::vector<Statement *> *stmts) = 0;
   constexpr void handle(ASTItem *item) = delete;
 };
 

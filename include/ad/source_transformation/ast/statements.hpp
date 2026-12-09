@@ -15,6 +15,7 @@ namespace m = ad::meta;
 
 enum class StatementKind {
   Comment,
+  Compound,
   Declaration,
   EmptyLine,
   Expression,
@@ -47,6 +48,13 @@ struct Statement : public ASTItem {
   constexpr Statement *clone() override = 0;
 };
 
+consteval Statement *statementFromInfo(info s);
+consteval std::vector<Statement *>
+statementFromInfoList(std::vector<info> const &stmts);
+constexpr std::vector<Statement *>
+cloneStatementVec(std::vector<Statement *> const &vec);
+constexpr void freeStatement(Statement *&stmt);
+
 struct CommentStatement : public Statement {
   std::string comment;
 
@@ -63,6 +71,38 @@ struct CommentStatement : public Statement {
 };
 template <> struct StatementKindToClass<StatementKind::Comment> {
   using type = CommentStatement;
+};
+
+struct CompoundStatement : public Statement {
+  std::vector<Statement *> stmts;
+
+  template <std::ranges::range R>
+  constexpr CompoundStatement(R &&stmts)
+      : Statement(StatementKind::Compound), stmts(stmts.begin(), stmts.end()) {}
+
+  consteval CompoundStatement(info stmt)
+      : CompoundStatement(statementFromInfoList(m::statements_of(stmt))) {}
+
+  constexpr ~CompoundStatement() {
+    for (Statement *&stmt : stmts) {
+      freeStatement(stmt);
+    }
+  }
+
+  static constexpr CompoundStatement *cast(Statement *stmt) {
+    return static_cast<CompoundStatement *>(stmt);
+  }
+
+  template <typename Walker> constexpr void walk(Walker *walker) {
+    walker->walk(&stmts);
+  }
+
+  constexpr CompoundStatement *clone() override {
+    return new CompoundStatement(cloneStatementVec(stmts));
+  }
+};
+template <> struct StatementKindToClass<StatementKind::Compound> {
+  using type = CompoundStatement;
 };
 
 struct DeclarationStatement : public Statement {
@@ -181,7 +221,19 @@ template <> struct StatementKindToClass<StatementKind::Return> {
   using type = ReturnStatement;
 };
 
-constexpr void releaseStatement(Statement *&stmt) {
+constexpr std::vector<Statement *>
+cloneStatementVec(std::vector<Statement *> const &vec) {
+  std::vector<Statement *> r = {};
+  r.reserve(vec.size());
+
+  for (Statement *cur : vec) {
+    r.push_back(cur->clone());
+  }
+
+  return r;
+}
+
+constexpr void freeStatement(Statement *&stmt) {
 #pragma GCC diagnostic push
 #if defined(__clang__)
 #pragma GCC diagnostic ignored "-Wdelete-non-abstract-non-virtual-dtor"
@@ -204,27 +256,39 @@ constexpr void releaseStatement(Statement *&stmt) {
 #pragma GCC diagnostic pop
 }
 
-consteval std::vector<Statement *> fromFunctionBody(info body) {
+consteval Statement *statementFromInfo(info s) {
+  if (m::is_compound_statement(s)) {
+    return new CompoundStatement(s);
+  } else if (m::is_declaration_statement(s)) {
+    return new DeclarationStatement(s);
+  } else if (m::is_expression_statement(s)) {
+    return new ExpressionStatement(s);
+  } else if (m::is_return_statement(s)) {
+    return new ReturnStatement(s);
+  } else {
+    throwKind(s);
+    return nullptr;
+  }
+}
+
+consteval std::vector<Statement *>
+statementFromInfoList(std::vector<info> const &stmts) {
   std::vector<Statement *> r = {};
 
-  for (info stmt : m::statements_of(body)) {
-    if (m::is_declaration_statement(stmt)) {
-      r.push_back(new DeclarationStatement(stmt));
-    } else if (m::is_expression_statement(stmt)) {
-      r.push_back(new ExpressionStatement(stmt));
-    } else if (m::is_return_statement(stmt)) {
-      r.push_back(new ReturnStatement(stmt));
-    } else {
-      throwKind(stmt);
-    }
+  for (info stmt : stmts) {
+    r.push_back(statementFromInfo(stmt));
   }
 
   return r;
 }
 
+consteval std::vector<Statement *> fromFunctionBody(info body) {
+  return statementFromInfoList(m::statements_of(body));
+}
+
 constexpr void releaseFunctionBody(std::vector<Statement *> &body) {
   for (Statement *&stmt : body) {
-    releaseStatement(stmt);
+    freeStatement(stmt);
   }
 }
 } // namespace ad

@@ -35,6 +35,11 @@ struct GetFunctionCalls {
       // Add function call to ctx
       info decl = m::declaration_of(m::callee_of(obj));
       ctx.addRequiredFunction(decl);
+    } else if (m::is_compound_statement(obj)) {
+      std::vector<info> stmts = m::statements_of(obj);
+      for (info stmt : stmts) {
+        run(stmt, ctx);
+      }
     } else if (m::is_declaration_statement(obj)) {
       info v = declared_variable_of(obj);
       run(initializer_of(v), ctx);

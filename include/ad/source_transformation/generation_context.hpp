@@ -58,9 +58,9 @@ struct GenerationContext {
     return r;
   }
 
-  consteval void addIndent() { indent += "  "; }
+  constexpr void addIndent() { indent += "  "; }
 
-  consteval void removeIndent() { indent = indent.substr(2); }
+  constexpr void removeIndent() { indent = indent.substr(2); }
 
   consteval void addRequiredFunction(std::meta::info func) {
     auto pos =

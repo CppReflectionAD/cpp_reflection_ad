@@ -81,6 +81,14 @@ struct ToCppWalker : public AstWalker {
     code += ctx->format(stmt->comment);
   }
 
+  constexpr void walk(CompoundStatement *stmt) override {
+    code += ctx->format("{\n");
+    ctx->addIndent();
+    AstWalker::walk(stmt);
+    ctx->removeIndent();
+    code += ctx->format("}\n");
+  }
+
   constexpr void walk(DeclarationStatement *stmt) override {
     ExpressionToCppWalker init_str = {};
     init_str.walk(stmt->initializer);

@@ -168,6 +168,16 @@ struct ReverseADWalker : public AstWalker {
 
   using AstWalker::walk;
 
+  constexpr void walk(CompoundStatement *stmt) override {
+    ReverseADWalker inner_walker = {ctx};
+
+    inner_walker.walk(&stmt->stmts);
+
+    reverse_statements.push_back(new CompoundStatement(
+        inner_walker.reverse_statements | std::views::reverse));
+    reverse_statements.push_back(new EmptyLineStatement());
+  }
+
   constexpr void walk(DeclarationStatement *stmt) override {
     // Add creation of adjoint
     insertStatement(new DeclarationStatement(stmt->type_name,
@@ -223,7 +233,7 @@ struct ReverseADWalker : public AstWalker {
     addReverseContext(stmt, rws_ctx);
 
     Statement *release = stmt;
-    releaseStatement(release);
+    freeStatement(release);
     removeStatement();
   }
 

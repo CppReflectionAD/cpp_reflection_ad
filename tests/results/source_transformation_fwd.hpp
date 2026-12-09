@@ -35,3 +35,13 @@ std::pair<double, double> func_06_d(double a, double a_d) {
   return std::make_pair(b * a, a * b_d + b * a_d);
 }
 
+std::pair<double, double> func_07_d(double a, double a_d) {
+  double b_d = 0.0;
+  double b = 0.0;
+  {
+    b_d = a * a_d + a * a_d;
+    b = a * a;
+  }
+  return std::make_pair(b, b_d);
+}
+

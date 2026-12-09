@@ -62,8 +62,19 @@ struct LiteralExpression : public Expression {
   constexpr LiteralExpression(std::string_view const &literal)
       : Expression(ExpressionKind::Literal), literal(literal) {}
 
-  consteval LiteralExpression(info expr)
-      : LiteralExpression(m::display_string_of(m::constant_of(expr))) {}
+  consteval LiteralExpression(info expr) : LiteralExpression(getString(expr)) {}
+
+  static consteval std::string_view getString(info expr) {
+    std::string_view s = m::display_string_of(m::constant_of(expr));
+
+    // TODO: clang handles 0.0 as the constant below. This hack makes clang and
+    //       gcc the same.
+    if (s == "0x0000000000000000") {
+      s = "0.0";
+    }
+
+    return s;
+  }
 
   static constexpr LiteralExpression *cast(Expression *expr) {
     return static_cast<LiteralExpression *>(expr);

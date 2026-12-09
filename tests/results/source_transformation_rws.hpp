@@ -94,3 +94,28 @@ void func_06_b(double a, double& a_b, double ret_b) {
   b_b = 0.0;
 }
 
+void func_07_b(double a, double& a_b, double ret_b) {
+  double b_b = 0.0;
+  double b = 0.0;
+  {
+    store(b);
+    b = a * a;
+  }
+
+  // return b;
+  b_b += ret_b;
+  ret_b = 0.0;
+
+  {
+
+    // b = a * a;
+    restore(b);
+    a_b += a * b_b;
+    a_b += a * b_b;
+    b_b = 0.0;
+  }
+
+  // double b = 0.0;
+  b_b = 0.0;
+}
+
