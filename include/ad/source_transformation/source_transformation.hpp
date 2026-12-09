@@ -1,8 +1,11 @@
 #pragma once
 
+#include <flat_map>
+
 #include "../meta.h"
 
 #include "function_analysis.hpp"
+#include "walkers/eval_walker.hpp"
 
 namespace ad {
 using std::meta::info;
@@ -98,6 +101,27 @@ template <info o> consteval auto handleNamespaceReverse() {
   }
 
   return std::define_static_string(r);
+}
+
+template <info f, typename ... Args> consteval double eval_primal(Args ... args) {
+  std::flat_map<std::string, double> values = {};
+
+  GenerationContext ctx = {};
+  auto params = m::parameters_of(f);
+
+  int i = 0;
+  template for (auto arg : {args...}) {
+    values[std::string(m::identifier_of(params[i]))] = arg;
+    i += 1;
+  }
+
+  std::vector<Statement *> stmts = fromFunctionBody(m::body_of(f));
+  EvalWalker walker = {&values};
+  walker.walk(&stmts);
+
+  releaseFunctionBody(stmts);
+
+  return walker.result;
 }
 
 } // namespace ad
