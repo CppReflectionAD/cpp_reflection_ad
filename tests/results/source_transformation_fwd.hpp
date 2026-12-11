@@ -39,8 +39,10 @@ std::pair<double, double> func_07_d(double a, double a_d) {
   double b_d = 0.0;
   double b = 0.0;
   {
-    b_d = a * a_d + a * a_d;
-    b = a * a;
+    double t_d = a * a_d + a * a_d;
+    double t = a * a;
+    b_d = a * t_d + t * a_d;
+    b = t * a;
   }
   return std::make_pair(b, b_d);
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "get_declarations_walker.hpp"
 #include "to_cpp_walker.hpp"
 
 #include <ranges>
@@ -163,15 +164,41 @@ struct ReverseADWalker : public AstWalker {
   GenerationContext *ctx;
 
   std::vector<Statement *> reverse_statements = {};
+  std::vector<DeclarationStatement *> adjoint_init_statements = {};
+
+  bool directly_insert_adjoint_inits = true;
 
   constexpr ReverseADWalker(GenerationContext *ctx) : ctx(ctx) {}
+
+  void setSplitMode() { directly_insert_adjoint_inits = false; }
 
   using AstWalker::walk;
 
   constexpr void walk(CompoundStatement *stmt) override {
+    // TODO: Add optimized path if the compound statement is the last statement
+    // before the reverse.
     ReverseADWalker inner_walker = {ctx};
-
+    inner_walker.setSplitMode();
     inner_walker.walk(&stmt->stmts);
+
+    // Get the declarations and add stores to the primal and restore, and
+    // defines to the reverse.
+    GetDeclarationsWalker decls = {};
+    decls.walk(&stmt->stmts);
+    for (DeclarationStatement const *decl : decls.statements) {
+      stmt->stmts.push_back(new ExpressionStatement(new FunctionCallExpression(
+          "store", {new IdExpression(decl->var_name)})));
+      inner_walker.reverse_statements.push_back(
+          new ExpressionStatement(new FunctionCallExpression(
+              "restore", {new IdExpression(decl->var_name)})));
+      inner_walker.reverse_statements.push_back(
+          new DeclarationStatement(decl->type_name, decl->var_name));
+    }
+
+    // Now add all adjoint declarations.
+    inner_walker.reverse_statements.insert_range(
+        inner_walker.reverse_statements.end(),
+        inner_walker.adjoint_init_statements);
 
     reverse_statements.push_back(new CompoundStatement(
         inner_walker.reverse_statements | std::views::reverse));
@@ -180,9 +207,14 @@ struct ReverseADWalker : public AstWalker {
 
   constexpr void walk(DeclarationStatement *stmt) override {
     // Add creation of adjoint
-    insertStatement(new DeclarationStatement(stmt->type_name,
-                                             genReverseADName(stmt->var_name),
-                                             new LiteralExpression("0.0")));
+    DeclarationStatement *stmt_b = new DeclarationStatement(
+        stmt->type_name, genReverseADName(stmt->var_name),
+        new LiteralExpression("0.0"));
+    if (directly_insert_adjoint_inits) {
+      insertStatement(stmt_b);
+    } else {
+      adjoint_init_statements.push_back(stmt_b);
+    }
 
     ReverseADExpressionContext rws_ctx = {};
 

@@ -1,60 +1,34 @@
 #pragma once
 
-#include <ranges>
-#include <sstream>
+#include <vector>
 
 #include "../ast/ast_walker.hpp"
 #include "../generation_context.hpp"
-#include "../operator_info.hpp"
-#include "../string_util.hpp"
 
 namespace ad {
-namespace su = ad::string_util;
 
-struct ExtractFunctionWalker : public AstWalker {
-  GenerationContext *ctx;
+struct GetDeclarationsWalker : public AstWalker {
+  std::vector<DeclarationStatement const *> statements = {};
 
-  constexpr ExtractFunctionWalker(GenerationContext *ctx) : ctx(ctx) {}
+  int max_nesting = 1;
+  int current_nesting = 0;
+
+  constexpr GetDeclarationsWalker() {}
 
   using AstWalker::walk;
 
-  constexpr void walk(Expression *&e) override {
-    bool handle = e->is(ExpressionKind::FunctionCall);
-    if (handle && e->hasParent() && e->parent->is(ASTKind::Statement)) {
-      Statement *parent = Statement::cast(e->parent);
+  constexpr void walk(DeclarationStatement *e) override {
+    statements.push_back(e);
+  }
 
-      // Do not extract direct assignments
-      handle = !parent->is(StatementKind::Declaration);
-    }
+  constexpr void walk(CompoundStatement *e) override {
+    current_nesting += 1;
 
-    if (handle && e->hasParent() && e->parent->is(ASTKind::Expression)) {
-      Expression *parent = Expression::cast(e->parent);
-
-      if (parent->is(ExpressionKind::Operator)) {
-        OperatorExpression *op_parent = OperatorExpression::cast(parent);
-        OperatorInfo op = getOperatorInfo(op_parent->op);
-
-        // Do not handle direct assignment.
-        handle = !(OperatorKind::Assign == op.kind);
-      }
-    }
-
-    if (handle) {
-      FunctionCallExpression *expr = FunctionCallExpression::cast(e);
-      ASTItem *parent = expr->parent;
-
-      // First walk children
-      AstWalker::walk(expr);
-
-      std::string temporary_name = ctx->generateTemporary();
-      DeclarationStatement *temporary_decl =
-          new DeclarationStatement("double", temporary_name, expr);
-      AstWalker::insertStatement(temporary_decl);
-
-      parent->setMember(e, new IdExpression(temporary_name));
-    } else {
+    if (current_nesting < max_nesting) {
       AstWalker::walk(e);
     }
+
+    current_nesting -= 1;
   }
 };
 } // namespace ad

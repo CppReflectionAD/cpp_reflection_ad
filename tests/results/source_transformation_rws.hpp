@@ -98,8 +98,10 @@ void func_07_b(double a, double& a_b, double ret_b) {
   double b_b = 0.0;
   double b = 0.0;
   {
+    double t = a * a;
     store(b);
-    b = a * a;
+    b = t * a;
+    store(t);
   }
 
   // return b;
@@ -107,12 +109,20 @@ void func_07_b(double a, double& a_b, double ret_b) {
   ret_b = 0.0;
 
   {
+    double t_b = 0.0;
+    double t;
+    restore(t);
 
-    // b = a * a;
+    // b = t * a;
     restore(b);
-    a_b += a * b_b;
-    a_b += a * b_b;
+    a_b += t * b_b;
+    t_b += a * b_b;
     b_b = 0.0;
+
+    // double t = a * a;
+    a_b += a * t_b;
+    a_b += a * t_b;
+    t_b = 0.0;
   }
 
   // double b = 0.0;
