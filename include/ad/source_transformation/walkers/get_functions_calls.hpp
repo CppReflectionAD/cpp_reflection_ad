@@ -25,6 +25,13 @@ struct GetFunctionCalls {
       // Nothing
     } else if (m::is_id_expression(obj)) {
       // Nothing
+#if defined(__clang__)
+    } else if (m::is_if_statement(obj)) {
+      // TODO: condition needs to be handled when functions are allowed to
+      // modify arguments.
+      run(m::then_statement_of(obj), ctx);
+      run(m::else_statement_of(obj), ctx);
+#endif
     } else if (m::is_function_call(obj)) {
       // First handle arguments
       auto operands = operands_of(obj);

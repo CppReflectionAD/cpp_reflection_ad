@@ -19,6 +19,7 @@ enum class StatementKind {
   Declaration,
   EmptyLine,
   Expression,
+  If,
   Return
 };
 
@@ -49,6 +50,7 @@ struct Statement : public ASTItem {
 };
 
 consteval Statement *statementFromInfo(info s);
+consteval std::optional<Statement *> statementFromInfoOrNone(info s);
 consteval std::vector<Statement *>
 statementFromInfoList(std::vector<info> const &stmts);
 constexpr std::vector<Statement *>
@@ -207,6 +209,73 @@ template <> struct StatementKindToClass<StatementKind::Expression> {
   using type = ExpressionStatement;
 };
 
+struct IfStatement : public Statement {
+  Expression *condition;
+  Statement *true_branch;
+  std::optional<Statement *> false_branch;
+
+  constexpr IfStatement(Expression *cond, Statement *true_stmt,
+                        std::optional<Statement *> else_stmt = {})
+      : Statement(StatementKind::If), condition(cond), true_branch(true_stmt),
+        false_branch(else_stmt) {
+    condition->parent = this;
+
+    if (!true_branch->is(StatementKind::Compound)) {
+      true_branch =
+          new CompoundStatement(std::ranges::views::single(true_branch));
+    }
+    true_branch->parent = this;
+
+    if (false_branch) {
+      if (!false_branch.value()->is(StatementKind::Compound) &&
+          !false_branch.value()->is(StatementKind::If)) {
+        false_branch = new CompoundStatement(
+            std::ranges::views::single(false_branch.value()));
+      }
+
+      false_branch.value()->parent = this;
+    }
+  }
+
+#if defined(__clang__)
+  consteval IfStatement(info stmt)
+      : IfStatement(expressionFromInfo(m::condition_of(stmt)),
+                    statementFromInfo(m::then_statement_of(stmt)),
+                    statementFromInfoOrNone(m::else_statement_of(stmt))) {}
+#endif
+
+  constexpr ~IfStatement() {
+    freeExpression(condition);
+    freeStatement(true_branch);
+    if (false_branch) {
+      freeStatement(false_branch.value());
+    }
+  }
+
+  static constexpr IfStatement *cast(Statement *stmt) {
+    return static_cast<IfStatement *>(stmt);
+  }
+
+  template <typename Walker> constexpr void walk(Walker *walker) {
+    walker->walk(true_branch);
+    if (false_branch) {
+      walker->walk(false_branch.value());
+    }
+  }
+
+  constexpr IfStatement *clone() override {
+    std::optional<Statement *> false_stmt = {};
+    if (false_branch) {
+      false_stmt = false_branch.value()->clone();
+    }
+    return new IfStatement(condition->clone(), true_branch->clone(),
+                           false_stmt);
+  }
+};
+template <> struct StatementKindToClass<StatementKind::If> {
+  using type = IfStatement;
+};
+
 struct ReturnStatement : public Statement {
 
   Expression *return_expression;
@@ -279,12 +348,24 @@ consteval Statement *statementFromInfo(info s) {
     return new DeclarationStatement(s);
   } else if (m::is_expression_statement(s)) {
     return new ExpressionStatement(s);
+#if defined(__clang__)
+  } else if (m::is_if_statement(s)) {
+    return new IfStatement(s);
+#endif
   } else if (m::is_return_statement(s)) {
     return new ReturnStatement(s);
   } else {
     throwKind(s);
     return nullptr;
   }
+}
+
+consteval std::optional<Statement *> statementFromInfoOrNone(info s) {
+  if (s == info{}) {
+    return {};
+  }
+
+  return statementFromInfo(s);
 }
 
 consteval std::vector<Statement *>

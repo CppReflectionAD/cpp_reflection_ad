@@ -170,7 +170,7 @@ struct ReverseADWalker : public AstWalker {
 
   constexpr ReverseADWalker(GenerationContext *ctx) : ctx(ctx) {}
 
-  void setSplitMode() { directly_insert_adjoint_inits = false; }
+  constexpr void setSplitMode() { directly_insert_adjoint_inits = false; }
 
   using AstWalker::walk;
 
@@ -253,6 +253,42 @@ struct ReverseADWalker : public AstWalker {
     rws.walk(stmt->expression);
 
     addReverseContext(stmt, rws_ctx);
+  }
+
+  constexpr void walk(IfStatement *stmt) override {
+    auto createRwsBranch = [this](Statement *branch) -> Statement * {
+      ReverseADWalker branch_walker = {ctx};
+      branch_walker.setSplitMode();
+
+      branch_walker.walk(branch);
+
+      std::vector<Statement *> &rws_stmts = branch_walker.reverse_statements;
+      auto removed =
+          std::remove_if(rws_stmts.begin(), rws_stmts.end(), [](Statement *s) {
+            return s->is(StatementKind::EmptyLine);
+          });
+
+      for (auto cur = removed; cur != rws_stmts.end(); cur++) {
+        freeStatement(*cur);
+      }
+      rws_stmts.erase(removed);
+
+      if (1 == rws_stmts.size()) {
+        return rws_stmts[0];
+      } else {
+        return new CompoundStatement(rws_stmts);
+      }
+    };
+
+    Statement *true_rws = createRwsBranch(stmt->true_branch);
+    std::optional<Statement *> false_rws = {};
+    if (stmt->false_branch) {
+      false_rws = createRwsBranch(stmt->false_branch.value());
+    }
+
+    reverse_statements.push_back(
+        new IfStatement(stmt->condition->clone(), true_rws, false_rws));
+    reverse_statements.push_back(new EmptyLineStatement());
   }
 
   constexpr void walk(ReturnStatement *stmt) override {

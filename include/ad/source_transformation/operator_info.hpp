@@ -6,7 +6,7 @@ namespace ad {
 using std::meta::info;
 namespace m = ad::meta;
 
-enum class OperatorKind { Add, AddAssign, Assign, Mul };
+enum class OperatorKind { Add, AddAssign, Assign, Less, Mul };
 
 struct OperatorInfo {
   OperatorKind kind;
@@ -20,6 +20,8 @@ constexpr OperatorInfo getOperatorInfo(m::operators op) {
     return {OperatorKind::Assign, "="};
   } else if (op == m::operators::op_plus_equals) {
     return {OperatorKind::AddAssign, "+="};
+  } else if (op == m::operators::op_less) {
+    return {OperatorKind::Less, "<"};
   } else if (op == m::operators::op_star) {
     return {OperatorKind::Mul, "*"};
   } else {

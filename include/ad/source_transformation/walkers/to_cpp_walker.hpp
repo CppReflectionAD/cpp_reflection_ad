@@ -113,6 +113,50 @@ struct ToCppWalker : public AstWalker {
     code += ctx->format(su::joinE(expr_str.code, ";\n"));
   }
 
+  constexpr void walk(IfStatement *stmt) override {
+    ExpressionToCppWalker expr_str = {};
+    expr_str.walk(stmt->condition);
+
+    code += ctx->format(su::joinE("if(", expr_str.code, ")"));
+
+    auto addBranch = [this](bool is_compound, Statement *branch) {
+      if (is_compound) {
+        code += " {\n";
+        ctx->addIndent();
+        walk(&CompoundStatement::cast(branch)->stmts);
+        ctx->removeIndent();
+        code += ctx->format("}");
+      } else {
+        code += "\n";
+        ctx->addIndent();
+        walk(branch);
+        ctx->removeIndent();
+      }
+    };
+
+    bool true_is_compound = stmt->true_branch->is(StatementKind::Compound);
+    addBranch(true_is_compound, stmt->true_branch);
+
+    if (stmt->false_branch) {
+      if (true_is_compound) {
+        code += " ";
+      }
+      code += "else";
+
+      bool false_is_compound =
+          stmt->false_branch.value()->is(StatementKind::Compound);
+      addBranch(false_is_compound, stmt->false_branch.value());
+
+      if (false_is_compound) {
+        code += "\n";
+      }
+    } else {
+      if (true_is_compound) {
+        code += "\n";
+      }
+    }
+  }
+
   constexpr void walk(ReturnStatement *stmt) override {
     ExpressionToCppWalker expr_str = {};
     expr_str.walk(stmt->return_expression);
