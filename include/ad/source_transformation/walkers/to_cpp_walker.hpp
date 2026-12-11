@@ -90,11 +90,15 @@ struct ToCppWalker : public AstWalker {
   }
 
   constexpr void walk(DeclarationStatement *stmt) override {
-    ExpressionToCppWalker init_str = {};
-    init_str.walk(stmt->initializer);
 
-    code += ctx->format(su::joinE(stmt->type_name, " ", stmt->var_name, " = ",
-                                  init_str.code, ";\n"));
+    std::string s = su::joinE(stmt->type_name, " ", stmt->var_name);
+    if (stmt->initializer) {
+      ExpressionToCppWalker init_str = {};
+      init_str.walk(stmt->initializer.value());
+      s = su::joinE(s, " = ", init_str.code);
+    }
+
+    code += ctx->format(su::joinE(s, ";\n"));
   }
 
   constexpr void walk(EmptyLineStatement *stmt) override {

@@ -93,19 +93,24 @@ struct ForwardADWalker : public AstWalker {
   using AstWalker::walk;
 
   constexpr void walk(DeclarationStatement *stmt) override {
-    ForwardADExpressionWalker init_ad_expr = {};
-    init_ad_expr.walk(stmt->initializer);
+    if (stmt->initializer) {
+      ForwardADExpressionWalker init_ad_expr = {};
+      init_ad_expr.walk(stmt->initializer.value());
 
-    if (init_ad_expr.ad_expr->is(ExpressionKind::FunctionCall)) {
-      freeExpression(stmt->initializer);
+      if (init_ad_expr.ad_expr->is(ExpressionKind::FunctionCall)) {
+        freeExpression(stmt->initializer.value());
 
-      stmt->type_name = "auto";
-      stmt->var_name = genFunctionVar(stmt->var_name);
-      stmt->setMember(stmt->initializer, init_ad_expr.ad_expr);
+        stmt->type_name = "auto";
+        stmt->var_name = genFunctionVar(stmt->var_name);
+        stmt->setMember(stmt->initializer.value(), init_ad_expr.ad_expr);
+      } else {
+        AstWalker::insertStatement(new DeclarationStatement(
+            stmt->type_name, genForwardADName(stmt->var_name),
+            init_ad_expr.ad_expr));
+      }
     } else {
       AstWalker::insertStatement(new DeclarationStatement(
-          stmt->type_name, genForwardADName(stmt->var_name),
-          init_ad_expr.ad_expr));
+          stmt->type_name, genForwardADName(stmt->var_name)));
     }
   }
 

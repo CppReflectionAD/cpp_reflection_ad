@@ -188,7 +188,9 @@ struct ReverseADWalker : public AstWalker {
 
     IdExpression *adj = new IdExpression(genReverseADName(stmt->var_name));
     ReverseADExpressionWalker rws = {adj->clone(), &rws_ctx};
-    rws.walk(stmt->initializer);
+    if (stmt->initializer) {
+      rws.walk(stmt->initializer.value());
+    }
     rws_ctx.resets.push_back(adj);
 
     addReverseContext(stmt, rws_ctx);

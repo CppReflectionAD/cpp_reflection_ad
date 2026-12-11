@@ -78,7 +78,11 @@ struct CompoundStatement : public Statement {
 
   template <std::ranges::range R>
   constexpr CompoundStatement(R &&stmts)
-      : Statement(StatementKind::Compound), stmts(stmts.begin(), stmts.end()) {}
+      : Statement(StatementKind::Compound), stmts(stmts.begin(), stmts.end()) {
+    for (Statement *stmt : this->stmts) {
+      stmt->parent = this;
+    }
+  }
 
   consteval CompoundStatement(info stmt)
       : CompoundStatement(statementFromInfoList(m::statements_of(stmt))) {}
@@ -110,14 +114,16 @@ struct DeclarationStatement : public Statement {
   std::string type_name;
   std::string var_name;
 
-  Expression *initializer;
+  std::optional<Expression *> initializer;
 
   constexpr DeclarationStatement(std::string_view const &type_name,
                                  std::string_view const &var_name,
-                                 Expression *init)
+                                 std::optional<Expression *> init = {})
       : Statement(StatementKind::Declaration), type_name(type_name),
         var_name(var_name), initializer(init) {
-    initializer->parent = this;
+    if (initializer) {
+      initializer.value()->parent = this;
+    }
   }
 
   consteval DeclarationStatement(info stmt)
@@ -127,18 +133,28 @@ struct DeclarationStatement : public Statement {
             expressionFromInfo(initializer_of(m::declared_variable_of(stmt)))) {
   }
 
-  constexpr ~DeclarationStatement() { freeExpression(initializer); }
+  constexpr ~DeclarationStatement() {
+    if (initializer) {
+      freeExpression(initializer.value());
+    }
+  }
 
   static constexpr DeclarationStatement *cast(Statement *stmt) {
     return static_cast<DeclarationStatement *>(stmt);
   }
 
   template <typename Walker> constexpr void walk(Walker *walker) {
-    walker->walk(initializer);
+    if (initializer) {
+      walker->walk(initializer.value());
+    }
   }
 
   constexpr DeclarationStatement *clone() override {
-    return new DeclarationStatement(type_name, var_name, initializer->clone());
+    std::optional<Expression *> init = {};
+    if (initializer) {
+      init = initializer.value()->clone();
+    }
+    return new DeclarationStatement(type_name, var_name, init);
   }
 };
 template <> struct StatementKindToClass<StatementKind::Declaration> {
