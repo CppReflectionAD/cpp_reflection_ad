@@ -11,11 +11,13 @@ repos:
     hooks:
       # static_fail/*.fail.txt are compiler-output snapshots; leave them as
       # the rebase target writes them. In a .patch, a blank context line is a
-      # single space, which this hook would strip.
+      # single space, which this hook would strip. tests/results/ holds the
+      # code the source transformation is expected to generate, which the
+      # ad_st_* tests compare byte for byte.
       - id: trailing-whitespace
-        exclude: \.(fail\.txt|patch)$
+        exclude: \.(fail\.txt|patch)$|^tests/results/
       - id: end-of-file-fixer
-        exclude: \.fail\.txt$
+        exclude: \.fail\.txt$|^tests/results/
       - id: check-yaml
       - id: check-merge-conflict
 
@@ -46,6 +48,8 @@ repos:
         # The mirror also formats JSON, Java, ... by default; this repo only
         # formats C and C++, as the old clang-format action did.
         types_or: [c, c++]
+        # Expected generator output, compared byte for byte (see above).
+        exclude: ^tests/results/
 
   # Generated values the tests rely on (#94 T2): each generator recomputes
   # them and fails if the committed copy differs. Their dependencies are uv's
